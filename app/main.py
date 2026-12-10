@@ -17,6 +17,8 @@ from app.core.logging import configure_logging, get_logger
 from app.database.session import engine
 from app.modules.auth.routes import router as auth_router
 from app.redis.client import close_redis, get_redis
+from app.websocket.container import event_bus
+from app.websocket.routes import router as websocket_router
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -46,8 +48,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     except Exception as exc:  # noqa: BLE001
         logger.warning("Redis not reachable at startup: %s", exc)
 
+    await event_bus.start()
+
     yield
 
+    await event_bus.stop()
     await close_redis()
     await engine.dispose()
     logger.info("Shutdown complete")
@@ -75,6 +80,7 @@ app.add_middleware(
 register_exception_handlers(app)
 app.include_router(health_router)
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(websocket_router, prefix=settings.api_v1_prefix)
 
 
 @app.get("/", tags=["root"])

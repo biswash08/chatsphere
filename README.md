@@ -3,7 +3,7 @@
 A secure, scalable, real-time messaging backend built with **FastAPI**,
 **PostgreSQL**, **Redis** and **WebSockets**.
 
-> Status: Phase 3 — Authentication & Authorization complete. Feature development is ongoing.
+> Status: Phase 4 — Real-time WebSocket layer complete. Feature development is ongoing.
 
 ## Overview
 
@@ -18,7 +18,9 @@ sharing, notifications and message search.
 The relational model (11 tables, constraints, indexes, migrations) is documented
 in [docs/database-schema.md](docs/database-schema.md). Authentication flows and
 security decisions are documented in
-[docs/authentication.md](docs/authentication.md).
+[docs/authentication.md](docs/authentication.md); the real-time transport is
+documented in
+[docs/realtime-websocket.md](docs/realtime-websocket.md).
 
 ## Tech Stack
 
@@ -114,6 +116,14 @@ All endpoints live under `/api/v1/auth`: `register`, `login`, `refresh`,
 `logout`, `logout-all`, `me`, `password/forgot`, `password/reset`,
 `verify-email`, `ws-ticket`. See
 [docs/authentication.md](docs/authentication.md) for details.
+
+## Real-time (WebSocket)
+
+Clients connect to `/api/v1/ws?ticket=<ticket>` using a single-use ticket from
+`POST /api/v1/auth/ws-ticket`. The server multiplexes typed JSON events
+(`connected`, `ping`/`pong`, `presence`, application events), tracks presence in
+Redis, and fans events out across instances through Redis pub/sub. See
+[docs/realtime-websocket.md](docs/realtime-websocket.md).
 
 ## Database
 

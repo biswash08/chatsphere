@@ -38,6 +38,11 @@ class Settings(BaseSettings):
     password_reset_expire_minutes: int = 60
     ws_ticket_ttl_seconds: int = 30
 
+    # WebSocket real-time layer
+    ws_heartbeat_seconds: int = 30
+    ws_idle_timeout_seconds: int = 90
+    ws_pubsub_channel: str = "ws:events"
+
     # Authentication rate limits (requests / window, per client IP)
     login_rate_limit: int = 10
     login_rate_window_seconds: int = 60

@@ -82,8 +82,9 @@ session.
 
 Browsers cannot set an `Authorization` header on a WebSocket handshake, so an
 authenticated client first calls `/ws-ticket`. The ticket is stored in Redis as
-`ws_ticket:<ticket>` → user id with a short TTL and will be consumed exactly once
-during the Phase 4 handshake.
+`ws_ticket:<ticket>` → user id with a short TTL and is consumed exactly once
+during the WebSocket handshake (see
+[realtime-websocket.md](realtime-websocket.md)).
 
 ## Security notes
 
