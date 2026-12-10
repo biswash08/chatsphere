@@ -3,7 +3,7 @@
 A secure, scalable, real-time messaging backend built with **FastAPI**,
 **PostgreSQL**, **Redis** and **WebSockets**.
 
-> Status: Phase 1 — Project Foundation complete. Feature development is ongoing.
+> Status: Phase 2 — Database Engineering complete. Feature development is ongoing.
 
 ## Overview
 
@@ -14,6 +14,9 @@ endpoints and WebSocket events.
 Planned capabilities include one-to-one and group conversations, real-time
 delivery, presence, typing indicators, read receipts, reactions, replies, file
 sharing, notifications and message search.
+
+The relational model (11 tables, constraints, indexes, migrations) is documented
+in [docs/database-schema.md](docs/database-schema.md).
 
 ## Tech Stack
 
@@ -91,6 +94,16 @@ uvicorn app.main:app --reload
 
 ```bash
 docker compose up --build
+```
+
+## Database
+
+Migrations are managed with Alembic:
+
+```bash
+alembic upgrade head            # apply migrations
+alembic revision --autogenerate -m "change description"
+alembic check                   # verify models match the database
 ```
 
 ## Testing
