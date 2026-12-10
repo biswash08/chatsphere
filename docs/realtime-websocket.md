@@ -38,8 +38,9 @@ Every frame is a JSON object:
 | `ping` | Server heartbeat; clients may ignore it |
 | `pong` | Reply to a client `ping`; includes `timestamp` |
 | `presence` | `{user_id, status}` where status is `online` or `offline` |
+| `typing` | `{conversation_id, user_id, is_typing}` relayed to other members |
 | `error` | Malformed/unsupported client frame |
-| *application events* | Relayed from Redis pub/sub (e.g. `message`, `typing`, `read_receipt`) |
+| *application events* | Relayed from Redis pub/sub (e.g. `message`, `reaction`, `receipt.updated`) |
 
 ### Client → server
 
@@ -47,9 +48,29 @@ Every frame is a JSON object:
 |---|---|
 | `ping` | Server responds with `pong` |
 | `pong` | Acknowledges a server heartbeat (no reply) |
+| `typing` | `{conversation_id, is_typing}`; validated for membership and relayed |
 
 Unsupported types and invalid JSON receive an `error` event; the connection stays
 open.
+
+## Typing indicators
+
+Typing state is ephemeral and never stored. Clients can signal it either over the
+WebSocket or with a plain HTTP call:
+
+```json
+{ "type": "typing", "data": { "conversation_id": "...", "is_typing": true } }
+```
+
+```
+POST /api/v1/conversations/{id}/typing
+{ "is_typing": true }
+```
+
+Both paths verify that the caller is a conversation member and then publish a
+`typing` event to every other member (never the sender). Clients should throttle
+updates (for example at most once every few seconds) and send `is_typing: false`
+when the input is cleared or the message is sent.
 
 ## Presence
 
@@ -133,7 +154,7 @@ error handling for malformed/unsupported frames.
 ## Scope
 
 This phase provides the transport, authentication, presence and fan-out
-primitives. Message persistence, conversation membership checks, typing
-indicators and read receipts are layered on top in later phases by publishing
-events through the same `EventBus` and consuming application events in the
-client.
+primitives. Conversation and message modules layer typed application events on
+top (messages, reactions, receipts, notifications, typing) through the same
+`EventBus`. Typing and read-receipt details are documented in
+[realtime typing above](#typing-indicators) and [receipts.md](receipts.md).

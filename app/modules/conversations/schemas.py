@@ -31,6 +31,10 @@ class MemberAddRequest(BaseModel):
     user_id: UUID
 
 
+class TypingRequest(BaseModel):
+    is_typing: bool = True
+
+
 class ConversationMemberPublic(BaseModel):
     user_id: UUID
     username: str

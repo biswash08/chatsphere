@@ -3,7 +3,7 @@
 A secure, scalable, real-time messaging backend built with **FastAPI**,
 **PostgreSQL**, **Redis** and **WebSockets**.
 
-> Status: Phase 6 — Reactions, Attachments & Notifications complete. Feature development is ongoing.
+> Status: Phase 7 — Typing, Receipts, Search & Blocks complete. Feature development is ongoing.
 
 ## Overview
 
@@ -24,7 +24,9 @@ documented in
 messaging are documented in [docs/messaging.md](docs/messaging.md); reactions,
 attachments and notifications are documented in
 [docs/reactions.md](docs/reactions.md), [docs/media.md](docs/media.md) and
-[docs/notifications.md](docs/notifications.md).
+[docs/notifications.md](docs/notifications.md); receipts, search and blocking are
+documented in [docs/receipts.md](docs/receipts.md), [docs/search.md](docs/search.md)
+and [docs/blocks.md](docs/blocks.md).
 
 ## Tech Stack
 
@@ -158,6 +160,22 @@ Sending a message creates in-app notifications for the other members (muted
 members are skipped unless `@mentioned`). The inbox supports listing with
 `unread_only`, marking one or all as read, and receives `notification.created`
 events in real time. See [docs/notifications.md](docs/notifications.md).
+
+## Typing, Receipts, Search & Blocks
+
+- **Typing indicators** are ephemeral: clients send `typing` over the WebSocket
+  (or `POST /conversations/{id}/typing`) and other members receive a `typing`
+  event. See [docs/realtime-websocket.md](docs/realtime-websocket.md#typing-indicators).
+- **Per-message receipts** record `delivered_at`/`read_at` via
+  `POST /messages/{id}/delivered` and `POST /messages/{id}/read`, list them with
+  `GET /messages/{id}/receipts`, and broadcast `receipt.updated`. See
+  [docs/receipts.md](docs/receipts.md).
+- **Message search** is exposed at `GET /conversations/{id}/messages/search?q=...`
+  with case-insensitive matching and the same keyset pagination as history. See
+  [docs/search.md](docs/search.md).
+- **Block management** uses `POST/DELETE /blocks/{user_id}` and `GET /blocks`;
+  blocks prevent new direct conversations and direct messages in both
+  directions. See [docs/blocks.md](docs/blocks.md).
 
 ## Database
 

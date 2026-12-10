@@ -377,6 +377,24 @@ class ConversationService:
             unread_count=unread,
         )
 
+    # ------------------------------------------------------------------ typing
+    async def set_typing(self, conversation_id: UUID, user_id: UUID, is_typing: bool) -> None:
+        member = await self.repo.get_member(conversation_id, user_id)
+        if member is None:
+            raise NotFoundError("Conversation not found.")
+
+        event = envelope(
+            "typing",
+            {
+                "conversation_id": str(conversation_id),
+                "user_id": str(user_id),
+                "is_typing": is_typing,
+            },
+        )
+        for member_id in await self.repo.list_member_ids(conversation_id):
+            if member_id != user_id:
+                await self.bus.publish_to_user(str(member_id), event)
+
     # ----------------------------------------------------------------- helpers
     def _detail(self, conversation: Conversation) -> ConversationDetail:
         return ConversationDetail(

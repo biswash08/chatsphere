@@ -181,25 +181,35 @@ class MessageService:
                 raise BadRequestError("Invalid message cursor.")
 
         rows = await self.messages.list_messages(conversation_id, before=before, limit=limit)
-        has_more = len(rows) > limit
-        items = rows[:limit]
-        next_cursor = items[-1].id if has_more and items else None
+        return await self._build_page(rows, user_id, limit)
 
-        message_ids = [message.id for message in items]
-        reaction_map = await self.reactions.list_for_messages(message_ids, user_id)
-        attachment_map = await self.attachments.list_for_messages(message_ids)
-        return MessagePage(
-            items=[
-                build_message_public(
-                    message,
-                    reactions=reaction_map.get(message.id, []),
-                    attachments=attachment_map.get(message.id, []),
-                )
-                for message in items
-            ],
-            next_cursor=next_cursor,
-            has_more=has_more,
+    async def search_messages(
+        self,
+        conversation_id: UUID,
+        user_id: UUID,
+        *,
+        query: str,
+        before_id: UUID | None,
+        limit: int,
+    ) -> MessagePage:
+        membership = await self.conversations.get_member(conversation_id, user_id)
+        if membership is None:
+            raise NotFoundError("Conversation not found.")
+
+        query = query.strip()
+        if not query:
+            raise BadRequestError("Search query cannot be empty.")
+
+        before: Message | None = None
+        if before_id is not None:
+            before = await self.messages.get_message(before_id)
+            if before is None or before.conversation_id != conversation_id:
+                raise BadRequestError("Invalid message cursor.")
+
+        rows = await self.messages.search_messages(
+            conversation_id, query, before=before, limit=limit
         )
+        return await self._build_page(rows, user_id, limit)
 
     async def edit_message(
         self, message_id: UUID, user_id: UUID, payload: MessageUpdateRequest
@@ -256,6 +266,27 @@ class MessageService:
         )
 
     # ----------------------------------------------------------------- helpers
+    async def _build_page(self, rows: list[Message], user_id: UUID, limit: int) -> MessagePage:
+        has_more = len(rows) > limit
+        items = rows[:limit]
+        next_cursor = items[-1].id if has_more and items else None
+
+        message_ids = [message.id for message in items]
+        reaction_map = await self.reactions.list_for_messages(message_ids, user_id)
+        attachment_map = await self.attachments.list_for_messages(message_ids)
+        return MessagePage(
+            items=[
+                build_message_public(
+                    message,
+                    reactions=reaction_map.get(message.id, []),
+                    attachments=attachment_map.get(message.id, []),
+                )
+                for message in items
+            ],
+            next_cursor=next_cursor,
+            has_more=has_more,
+        )
+
     async def _authorize(self, conversation_id: UUID, sender_id: UUID) -> Conversation:
         conversation = await self.conversations.get_conversation(conversation_id)
         membership = await self.conversations.get_member(conversation_id, sender_id)

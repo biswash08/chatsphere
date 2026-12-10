@@ -15,6 +15,7 @@ from app.modules.conversations.schemas import (
     DirectConversationRequest,
     GroupConversationRequest,
     MemberAddRequest,
+    TypingRequest,
 )
 from app.modules.conversations.service import ConversationService
 from app.modules.messages.dependencies import get_message_service
@@ -155,6 +156,22 @@ async def mark_read(
 
 
 @router.post(
+    "/{conversation_id}/typing",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    summary="Broadcast a typing indicator to other members",
+)
+async def set_typing(
+    conversation_id: UUID,
+    payload: TypingRequest,
+    current_user: User = Depends(get_current_user),
+    service: ConversationService = Depends(get_conversation_service),
+) -> Response:
+    await service.set_typing(conversation_id, current_user.id, payload.is_typing)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
     "/{conversation_id}/messages",
     response_model=ApiResponse[MessagePublic],
     status_code=status.HTTP_201_CREATED,
@@ -192,6 +209,29 @@ async def send_attachment(
         reply_to_id=reply_to_id,
     )
     return ApiResponse(message="Attachment sent.", data=message)
+
+
+@router.get(
+    "/{conversation_id}/messages/search",
+    response_model=ApiResponse[MessagePage],
+    summary="Search conversation messages by content",
+)
+async def search_messages(
+    conversation_id: UUID,
+    q: str = Query(min_length=1, max_length=100, description="Case-insensitive text"),
+    before: UUID | None = Query(default=None, description="Cursor: return older matches"),
+    limit: int = Query(default=20, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    service: MessageService = Depends(get_message_service),
+) -> ApiResponse[MessagePage]:
+    page = await service.search_messages(
+        conversation_id,
+        current_user.id,
+        query=q,
+        before_id=before,
+        limit=limit,
+    )
+    return ApiResponse(message="Search results retrieved.", data=page)
 
 
 @router.get(

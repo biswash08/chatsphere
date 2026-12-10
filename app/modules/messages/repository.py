@@ -34,6 +34,28 @@ class MessageRepository:
         stmt = stmt.order_by(Message.created_at.desc(), Message.id.desc()).limit(limit + 1)
         return list(await self.session.scalars(stmt))
 
+    async def search_messages(
+        self,
+        conversation_id: UUID,
+        query: str,
+        *,
+        before: Message | None,
+        limit: int,
+    ) -> list[Message]:
+        """Case-insensitive substring search over live message content."""
+        escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = select(Message).where(
+            Message.conversation_id == conversation_id,
+            Message.deleted_at.is_(None),
+            Message.content.ilike(f"%{escaped}%", escape="\\"),
+        )
+        if before is not None:
+            stmt = stmt.where(
+                tuple_(Message.created_at, Message.id) < (before.created_at, before.id)
+            )
+        stmt = stmt.order_by(Message.created_at.desc(), Message.id.desc()).limit(limit + 1)
+        return list(await self.session.scalars(stmt))
+
     def add_message(self, message: Message) -> None:
         self.session.add(message)
 

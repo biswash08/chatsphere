@@ -23,6 +23,7 @@ class ServerEvent:
     PING = "ping"
     PONG = "pong"
     PRESENCE = "presence"
+    TYPING = "typing"
     ERROR = "error"
 
 
@@ -31,6 +32,7 @@ class ClientEvent:
 
     PING = "ping"
     PONG = "pong"
+    TYPING = "typing"
 
 
 def utc_timestamp() -> str:

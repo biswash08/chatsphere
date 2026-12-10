@@ -17,6 +17,8 @@ from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
 
 from app.core.config import get_settings
 from app.core.logging import get_logger
+from app.database.session import AsyncSessionLocal
+from app.modules.conversations.repository import ConversationRepository
 from app.redis.client import get_redis
 from app.websocket.connection_manager import manager
 from app.websocket.container import event_bus, presence
@@ -107,7 +109,97 @@ def _handle_client_message(raw: str) -> dict[str, Any] | None:
     )
 
 
-async def _receive_loop(websocket: WebSocket) -> None:
+async def _send(websocket: WebSocket, message: dict[str, Any]) -> None:
+    with suppress(Exception):
+        await websocket.send_json(message)
+
+
+async def _handle_typing(websocket: WebSocket, user_id: str, data: Any) -> None:
+    """Relay a typing indicator to the other members of a conversation."""
+    if not isinstance(data, dict):
+        await _send(
+            websocket,
+            envelope(ServerEvent.ERROR, {"message": "Typing data must be an object."}),
+        )
+        return
+    is_typing = data.get("is_typing")
+    if not isinstance(is_typing, bool):
+        await _send(
+            websocket,
+            envelope(
+                ServerEvent.ERROR,
+                {"message": "is_typing must be a boolean."},
+            ),
+        )
+        return
+    try:
+        conversation_id = uuid.UUID(str(data.get("conversation_id")))
+        user_uuid = uuid.UUID(user_id)
+    except (ValueError, TypeError, AttributeError):
+        await _send(
+            websocket,
+            envelope(ServerEvent.ERROR, {"message": "Invalid conversation id."}),
+        )
+        return
+
+    async with AsyncSessionLocal() as session:
+        repo = ConversationRepository(session)
+        if await repo.get_member(conversation_id, user_uuid) is None:
+            await _send(
+                websocket,
+                envelope(ServerEvent.ERROR, {"message": "Conversation not found."}),
+            )
+            return
+        member_ids = await repo.list_member_ids(conversation_id)
+
+    event = envelope(
+        ServerEvent.TYPING,
+        {
+            "conversation_id": str(conversation_id),
+            "user_id": user_id,
+            "is_typing": is_typing,
+        },
+    )
+    for member_id in member_ids:
+        if str(member_id) != user_id:
+            await event_bus.publish_to_user(str(member_id), event)
+
+
+async def _handle_client_message(websocket: WebSocket, user_id: str, raw: str) -> None:
+    """Dispatch one client frame, replying or broadcasting as appropriate."""
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        await _send(
+            websocket,
+            envelope(ServerEvent.ERROR, {"message": "Invalid JSON payload."}),
+        )
+        return
+    if not isinstance(payload, dict):
+        await _send(
+            websocket,
+            envelope(ServerEvent.ERROR, {"message": "Payload must be a JSON object."}),
+        )
+        return
+
+    event_type = payload.get("type")
+    if event_type == ClientEvent.PING:
+        await _send(websocket, envelope(ServerEvent.PONG, {"timestamp": utc_timestamp()}))
+    elif event_type == ClientEvent.PONG:
+        return
+    elif event_type == ClientEvent.TYPING:
+        await _handle_typing(websocket, user_id, payload.get("data"))
+    else:
+        await _send(
+            websocket,
+            envelope(
+                ServerEvent.ERROR,
+                {"message": f"Unsupported event type: {event_type!r}."},
+            ),
+        )
+
+
+async def _receive_loop(websocket: WebSocket, user_id: str) -> None:
     while True:
         try:
             raw = await asyncio.wait_for(
@@ -119,12 +211,9 @@ async def _receive_loop(websocket: WebSocket) -> None:
         except WebSocketDisconnect:
             return
 
-        reply = _handle_client_message(raw)
-        if reply is None:
-            continue
         try:
-            await websocket.send_json(reply)
-        except Exception:  # noqa: BLE001 - socket closed mid-send
+            await _handle_client_message(websocket, user_id, raw)
+        except Exception:  # noqa: BLE001 - socket closed or backing store failed
             return
 
 
@@ -165,7 +254,7 @@ async def websocket_endpoint(
         name=f"ws-heartbeat-{connection_id}",
     )
     try:
-        await _receive_loop(websocket)
+        await _receive_loop(websocket, user_id)
     finally:
         heartbeat.cancel()
         with suppress(asyncio.CancelledError):
