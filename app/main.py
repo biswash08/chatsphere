@@ -16,6 +16,8 @@ from app.core.health import router as health_router
 from app.core.logging import configure_logging, get_logger
 from app.database.session import engine
 from app.modules.auth.routes import router as auth_router
+from app.modules.conversations.routes import router as conversations_router
+from app.modules.messages.routes import router as messages_router
 from app.redis.client import close_redis, get_redis
 from app.websocket.container import event_bus
 from app.websocket.routes import router as websocket_router
@@ -80,6 +82,8 @@ app.add_middleware(
 register_exception_handlers(app)
 app.include_router(health_router)
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
+app.include_router(conversations_router, prefix=settings.api_v1_prefix)
+app.include_router(messages_router, prefix=settings.api_v1_prefix)
 app.include_router(websocket_router, prefix=settings.api_v1_prefix)
 
 

@@ -3,7 +3,7 @@
 A secure, scalable, real-time messaging backend built with **FastAPI**,
 **PostgreSQL**, **Redis** and **WebSockets**.
 
-> Status: Phase 4 — Real-time WebSocket layer complete. Feature development is ongoing.
+> Status: Phase 5 — Conversations & Messaging complete. Feature development is ongoing.
 
 ## Overview
 
@@ -20,7 +20,8 @@ in [docs/database-schema.md](docs/database-schema.md). Authentication flows and
 security decisions are documented in
 [docs/authentication.md](docs/authentication.md); the real-time transport is
 documented in
-[docs/realtime-websocket.md](docs/realtime-websocket.md).
+[docs/realtime-websocket.md](docs/realtime-websocket.md); conversations and
+messaging are documented in [docs/messaging.md](docs/messaging.md).
 
 ## Tech Stack
 
@@ -124,6 +125,14 @@ Clients connect to `/api/v1/ws?ticket=<ticket>` using a single-use ticket from
 (`connected`, `ping`/`pong`, `presence`, application events), tracks presence in
 Redis, and fans events out across instances through Redis pub/sub. See
 [docs/realtime-websocket.md](docs/realtime-websocket.md).
+
+## Messaging
+
+Authenticated users create direct or group conversations, send, edit and
+soft-delete text messages, paginate history with keyset cursors, and track
+per-member unread counts. Role-aware membership rules (owner/admin/member) govern
+group changes, while blocking prevents new direct conversations and direct
+messages. See [docs/messaging.md](docs/messaging.md).
 
 ## Database
 
