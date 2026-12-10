@@ -34,6 +34,19 @@ class Settings(BaseSettings):
     secret_key: str
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 30
+    email_verification_expire_hours: int = 24
+    password_reset_expire_minutes: int = 60
+    ws_ticket_ttl_seconds: int = 30
+
+    # Authentication rate limits (requests / window, per client IP)
+    login_rate_limit: int = 10
+    login_rate_window_seconds: int = 60
+    register_rate_limit: int = 5
+    register_rate_window_seconds: int = 300
+    refresh_rate_limit: int = 30
+    refresh_rate_window_seconds: int = 60
+    password_reset_rate_limit: int = 5
+    password_reset_rate_window_seconds: int = 300
 
     # PostgreSQL
     postgres_host: str = "localhost"

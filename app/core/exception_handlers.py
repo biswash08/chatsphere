@@ -54,6 +54,7 @@ def _error_response(
     error_code: str,
     details: Any = None,
 ) -> JSONResponse:
+    headers = {"WWW-Authenticate": "Bearer"} if status_code == 401 else None
     return JSONResponse(
         status_code=status_code,
         content={
@@ -62,6 +63,7 @@ def _error_response(
             "error_code": error_code,
             "details": jsonable_encoder(details),
         },
+        headers=headers,
     )
 
 

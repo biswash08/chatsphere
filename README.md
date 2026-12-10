@@ -3,7 +3,7 @@
 A secure, scalable, real-time messaging backend built with **FastAPI**,
 **PostgreSQL**, **Redis** and **WebSockets**.
 
-> Status: Phase 2 — Database Engineering complete. Feature development is ongoing.
+> Status: Phase 3 — Authentication & Authorization complete. Feature development is ongoing.
 
 ## Overview
 
@@ -16,7 +16,9 @@ delivery, presence, typing indicators, read receipts, reactions, replies, file
 sharing, notifications and message search.
 
 The relational model (11 tables, constraints, indexes, migrations) is documented
-in [docs/database-schema.md](docs/database-schema.md).
+in [docs/database-schema.md](docs/database-schema.md). Authentication flows and
+security decisions are documented in
+[docs/authentication.md](docs/authentication.md).
 
 ## Tech Stack
 
@@ -95,6 +97,23 @@ uvicorn app.main:app --reload
 ```bash
 docker compose up --build
 ```
+
+## Authentication
+
+- **JWT access tokens** carry the user id (`sub`) and expire after 15 minutes.
+- **Opaque refresh tokens** are stored as SHA-256 hashes in `refresh_sessions`
+  and rotated on every refresh. Presenting an already-revoked token is treated
+  as reuse and revokes *every* session for that user.
+- **Passwords** are hashed with Argon2 (`pwdlib[argon2]`).
+- **Email verification** and **password reset** use single-use, hashed tokens
+  with configurable expiry.
+- **Rate limiting** for sensitive endpoints is enforced in Redis using a fixed
+  window per client IP (fails open if Redis is unavailable).
+
+All endpoints live under `/api/v1/auth`: `register`, `login`, `refresh`,
+`logout`, `logout-all`, `me`, `password/forgot`, `password/reset`,
+`verify-email`, `ws-ticket`. See
+[docs/authentication.md](docs/authentication.md) for details.
 
 ## Database
 

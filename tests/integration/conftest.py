@@ -12,6 +12,11 @@ import asyncpg
 import pytest_asyncio
 from app.core.config import get_settings
 from app.database.base import Base
+from app.database.session import get_db
+from app.main import app
+from app.redis.client import close_redis, get_redis
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -70,3 +75,44 @@ async def db_session(test_engine):
         finally:
             await session.close()
             await transaction.rollback()
+
+
+async def _reset_database(engine) -> None:
+    table_names = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
+    async with engine.begin() as conn:
+        await conn.execute(text(f"TRUNCATE TABLE {table_names} CASCADE"))
+
+
+async def _reset_redis() -> None:
+    redis = get_redis()
+    for pattern in ("ratelimit:*", "ws_ticket:*"):
+        keys = await redis.keys(pattern)
+        if keys:
+            await redis.delete(*keys)
+
+
+@pytest_asyncio.fixture(loop_scope="session")
+async def api_client(test_engine):
+    """HTTP client wired to the test database and a clean Redis namespace."""
+
+    async def override_get_db():
+        async with AsyncSession(test_engine, expire_on_commit=False) as session:
+            try:
+                yield session
+            except Exception:
+                await session.rollback()
+                raise
+
+    app.dependency_overrides[get_db] = override_get_db
+    await _reset_database(test_engine)
+    await _reset_redis()
+
+    transport = ASGITransport(app=app)
+    try:
+        async with AsyncClient(transport=transport, base_url="http://testserver") as client:
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+        await _reset_database(test_engine)
+        await _reset_redis()
+        await close_redis()
