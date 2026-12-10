@@ -3,7 +3,7 @@
 A secure, scalable, real-time messaging backend built with **FastAPI**,
 **PostgreSQL**, **Redis** and **WebSockets**.
 
-> Status: Phase 5 — Conversations & Messaging complete. Feature development is ongoing.
+> Status: Phase 6 — Reactions, Attachments & Notifications complete. Feature development is ongoing.
 
 ## Overview
 
@@ -21,7 +21,10 @@ security decisions are documented in
 [docs/authentication.md](docs/authentication.md); the real-time transport is
 documented in
 [docs/realtime-websocket.md](docs/realtime-websocket.md); conversations and
-messaging are documented in [docs/messaging.md](docs/messaging.md).
+messaging are documented in [docs/messaging.md](docs/messaging.md); reactions,
+attachments and notifications are documented in
+[docs/reactions.md](docs/reactions.md), [docs/media.md](docs/media.md) and
+[docs/notifications.md](docs/notifications.md).
 
 ## Tech Stack
 
@@ -133,6 +136,28 @@ soft-delete text messages, paginate history with keyset cursors, and track
 per-member unread counts. Role-aware membership rules (owner/admin/member) govern
 group changes, while blocking prevents new direct conversations and direct
 messages. See [docs/messaging.md](docs/messaging.md).
+
+## Reactions
+
+Members can add and remove emoji reactions on live messages. Adding an emoji is
+idempotent and reaction counts plus `reacted_by_me` are embedded in every message
+response. Changes broadcast `reaction.added`/`reaction.removed` events to all
+members. See [docs/reactions.md](docs/reactions.md).
+
+## Attachments
+
+Images and files are uploaded with `multipart/form-data` to
+`POST /conversations/{id}/messages/attachments` and validated for membership,
+blocking and size (`MAX_UPLOAD_SIZE_BYTES`, default 10 MiB). Downloads go through
+`GET /attachments/{id}`, which re-checks membership instead of exposing static
+files. See [docs/media.md](docs/media.md).
+
+## Notifications
+
+Sending a message creates in-app notifications for the other members (muted
+members are skipped unless `@mentioned`). The inbox supports listing with
+`unread_only`, marking one or all as read, and receives `notification.created`
+events in real time. See [docs/notifications.md](docs/notifications.md).
 
 ## Database
 

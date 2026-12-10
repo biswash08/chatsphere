@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, Query, Response, UploadFile, status
 
 from app.core.dependencies import get_current_user
 from app.modules.conversations.dependencies import get_conversation_service
@@ -168,6 +168,30 @@ async def send_message(
 ) -> ApiResponse[MessagePublic]:
     message = await service.send(conversation_id, current_user, payload)
     return ApiResponse(message="Message sent.", data=message)
+
+
+@router.post(
+    "/{conversation_id}/messages/attachments",
+    response_model=ApiResponse[MessagePublic],
+    status_code=status.HTTP_201_CREATED,
+    summary="Send an image or file attachment",
+)
+async def send_attachment(
+    conversation_id: UUID,
+    file: UploadFile = File(...),
+    caption: str | None = Form(default=None, max_length=4000),
+    reply_to_id: UUID | None = Form(default=None),
+    current_user: User = Depends(get_current_user),
+    service: MessageService = Depends(get_message_service),
+) -> ApiResponse[MessagePublic]:
+    message = await service.send_attachment(
+        conversation_id,
+        current_user,
+        upload=file,
+        caption=caption,
+        reply_to_id=reply_to_id,
+    )
+    return ApiResponse(message="Attachment sent.", data=message)
 
 
 @router.get(

@@ -17,7 +17,10 @@ from app.core.logging import configure_logging, get_logger
 from app.database.session import engine
 from app.modules.auth.routes import router as auth_router
 from app.modules.conversations.routes import router as conversations_router
+from app.modules.media.routes import router as media_router
 from app.modules.messages.routes import router as messages_router
+from app.modules.notifications.routes import router as notifications_router
+from app.modules.reactions.routes import router as reactions_router
 from app.redis.client import close_redis, get_redis
 from app.websocket.container import event_bus
 from app.websocket.routes import router as websocket_router
@@ -84,6 +87,9 @@ app.include_router(health_router)
 app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(conversations_router, prefix=settings.api_v1_prefix)
 app.include_router(messages_router, prefix=settings.api_v1_prefix)
+app.include_router(reactions_router, prefix=settings.api_v1_prefix)
+app.include_router(media_router, prefix=settings.api_v1_prefix)
+app.include_router(notifications_router, prefix=settings.api_v1_prefix)
 app.include_router(websocket_router, prefix=settings.api_v1_prefix)
 
 

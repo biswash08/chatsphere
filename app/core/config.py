@@ -43,6 +43,10 @@ class Settings(BaseSettings):
     ws_idle_timeout_seconds: int = 90
     ws_pubsub_channel: str = "ws:events"
 
+    # Media / attachments
+    media_root: str = "media"
+    max_upload_size_bytes: int = 10 * 1024 * 1024
+
     # Authentication rate limits (requests / window, per client IP)
     login_rate_limit: int = 10
     login_rate_window_seconds: int = 60

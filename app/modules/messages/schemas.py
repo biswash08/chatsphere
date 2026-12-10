@@ -7,6 +7,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.modules.media.schemas import AttachmentPublic
+from app.modules.reactions.schemas import ReactionPublic
 from app.modules.shared.enums import MessageType
 
 
@@ -33,6 +35,8 @@ class MessagePublic(BaseModel):
     edited_at: datetime | None
     deleted_at: datetime | None
     created_at: datetime
+    reactions: list[ReactionPublic] = Field(default_factory=list)
+    attachments: list[AttachmentPublic] = Field(default_factory=list)
 
 
 class MessagePage(BaseModel):

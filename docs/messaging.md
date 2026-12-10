@@ -16,6 +16,7 @@ All routes live under `/api/v1` and require a Bearer access token.
 | DELETE | `/conversations/{id}/members/{user_id}` | Remove a member or leave |
 | POST | `/conversations/{id}/read` | Mark conversation as read |
 | POST | `/conversations/{id}/messages` | Send a text message |
+| POST | `/conversations/{id}/messages/attachments` | Send an image/file (see [media.md](media.md)) |
 | GET | `/conversations/{id}/messages` | List messages, newest first |
 | PATCH | `/messages/{id}` | Edit your message |
 | DELETE | `/messages/{id}` | Soft-delete a message |
